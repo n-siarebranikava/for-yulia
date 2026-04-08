@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Юля, с днем рождения! ✨</title>
+  <style>
+    :root {
+      --accent: #ff758c;
+      --bg: linear-gradient(135deg, #fad0c4 0%, #ffd1ff 100%);
+      --white: rgba(255, 255, 255, 0.95);
+    }
+
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow-x: hidden; background: #000; font-family: 'Arial', sans-serif; }
+
+    #step0 { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
+    canvas { position: absolute; top: 0; left: 0; z-index: 1; }
+    .overlay-text { position: relative; z-index: 10; color: white; text-align: center; letter-spacing: 5px; pointer-events: none; }
+    .start-btn { position: absolute; bottom: 15%; z-index: 20; background: transparent; color: white; border: 2px solid white; padding: 12px 30px; border-radius: 30px; cursor: pointer; font-weight: bold; backdrop-filter: blur(5px); }
+
+    .main-ui { display: none; width: 100%; min-height: 100vh; background: var(--bg); justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; position: relative; z-index: 2000; }
+    .card { background: var(--white); padding: 25px; border-radius: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.1); width: 100%; max-width: 550px; text-align: center; display: none; animation: fadeIn 0.5s ease; }
+    .card.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .wish-text { font-style: italic; line-height: 1.6; color: #444; font-size: 1.1em; white-space: pre-line; margin-bottom: 20px; }
+
+    .drag-zone { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 15px 0; padding: 10px; border: 2px dashed #ffcad4; border-radius: 15px; min-height: 50px; }
+    .draggable { background: white; border: 2px solid var(--accent); padding: 6px 12px; border-radius: 10px; cursor: grab; font-weight: bold; font-size: 13px; user-select: none; }
+    .drop-row, .match-target { background: #fff0f3; border: 1px solid #ffcad4; padding: 8px; border-radius: 12px; display: flex; align-items: center; margin-bottom: 6px; justify-content: space-between; font-size: 12px; }
+    .slot { width: 100px; min-height: 35px; border: 1px dashed var(--accent); background: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+    .photo-card { width: 100%; aspect-ratio: 1; background: #ddd; border-radius: 8px; cursor: grab; overflow: hidden; border: 2px solid transparent; transition: 0.3s; }
+    .photo-card:hover { border-color: var(--accent); transform: scale(1.05); }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; }
+    .match-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .match-target { background: #fff0f3; border: 2px solid #ffcad4; padding: 5px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; font-size: 11px; aspect-ratio: 1; position: relative; overflow: hidden;}
+    .match-target img.q-img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0.3; filter: grayscale(100%); z-index: 1;}
+    .match-target .slot { width: 80px; height: 80px; border: 2px dashed var(--accent); background: rgba(255,255,255,0.7); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; z-index: 2; margin-top: auto;}
+    .btn { background: var(--accent); color: white; border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; margin-top: 15px; font-weight: bold; }
+    #no-btn { position: relative; }
+    .memories-photo {
+      width: 100%;
+      height: 300px;
+      border-radius: 15px;
+      object-fit: contain;
+      background: #f9f9f9;
+      margin-bottom: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+  </style>
+</head>
+<body>
+
+<div id="step0">
+  <canvas id="canvas"></canvas>
+  <div class="overlay-text">
+    <h1>С Днём рождения,</h1>
+    <h1>Моя Королева,</h1>
+    <p>My Love</p>
+  </div>
+  <button class="start-btn" onclick="initQuest()">Нажми на меня🎁</button>
+</div>
+
+<div class="main-ui" id="main-ui">
+
+  <div class="card active" id="step_wish">
+    <h2>С Днем Рождения! ✨</h2>
+    <p class="wish-text">Моя самая великолепная и лучшая девушка моей жизни, ещё раз хочу тебя поздравить с днем рождения!!! Я тебя безумно люблю, ценю и уважаю, я очень благодарна жизни и судьбе за то, что ты у меня есть!!!!!</p>
+    <button class="btn" onclick="showCard(1)">Начать квест ➔</button>
+  </div>
+
+  <div class="card" id="step1">
+    <h3>Перед квестом, прошу ответить на очень важный вопрос</h3>
+    <p>Кто твоя самая любимая и лучшая подруга?(Попробуй выбрать неправильный ответ)</p>
+    <div style="height: 100px;">
+      <button class="btn" onclick="showCard(2)">Я!😍</button>
+      <button class="btn" id="no-btn" onmouseover="runAway()">Какая-то другая шлюха...</button>
+    </div>
+  </div>
+  <div class="card" id="step2">
+    <h3>Правильный выбор!!!!(хотя выбора у тебя и не было хихихи)</h3>
+    <h3>Повспоминаем некоторых персонажей из нашей жизни(не могу сказать, что хороших) попробуй правильно соединить🧐</h3>
+    <div class="drag-zone" id="zone-2">
+      <div class="draggable" draggable="true" id="p1_pers">Демко</div>
+      <div class="draggable" draggable="true" id="p2_pers">Ильюша Лис</div>
+      <div class="draggable" draggable="true" id="p3_pers">Карина</div>
+      <div class="draggable" draggable="true" id="p4_pers">Хузяхметова</div>
+      <div class="draggable" draggable="true" id="p5_pers">Стельмашук</div>
+      <div class="draggable" draggable="true" id="p6_pers">Лиза</div>
+      <div class="draggable" draggable="true" id="p7_pers">Варя</div>
+    </div>
+    <div class="drop-row" data-ans="p1_pers"><span>По внешнему виду можна сказать, что карма его настигла</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="p2_pers"><span>Ошибка молодости</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="p3_pers"><span>Должница за водку(пидораска верни деньги!!!)</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="p4_pers"><span>Не такая как все(шлюха короче)</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="p5_pers"><span>Свидетель качели + твоя первая школьная симпатия</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="p6_pers"><span>Жертва физры</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="p7_pers"><span>Ложная подружка + уродливая какашка</span><div class="slot"></div></div>
+    <button class="btn" onclick="validateDrag(2, 3)">Далее</button>
+  </div>
+
+  <div class="card" id="step3">
+    <h3>Наши словечки 🗣️</h3>
+    <div class="drag-zone" id="zone-3">
+      <div class="draggable" draggable="true" id="f1_phr">шарики</div>
+      <div class="draggable" draggable="true" id="f2_phr">дыг</div>
+      <div class="draggable" draggable="true" id="f3_phr">ссупчик</div>
+    </div>
+    <div class="drop-row" data-ans="f1_phr"><span>Мятные...</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="f2_phr"><span>Тыгы...</span><div class="slot"></div></div>
+    <div class="drop-row" data-ans="f3_phr"><span>Сссумка...</span><div class="slot"></div></div>
+    <button class="btn" onclick="validateDrag(3, 4)">Вспомнила!</button>
+  </div>
+  <div class="card" id="step4">
+    <h3>Наши моменты📸</h3>
+    <p>Соедини пары фотографий:</p>
+    <div class="photo-grid" id="zone-4">
+      <div class="photo-card" draggable="true" id="ans1"><img src="p1.jpg"></div>
+      <div class="photo-card" draggable="true" id="ans2"><img src="p2.jpg"></div>
+      <div class="photo-card" draggable="true" id="ans3"><img src="p3.jpg"></div>
+      <div class="photo-card" draggable="true" id="ans4"><img src="p4.jpg"></div>
+      <div class="photo-card" draggable="true" id="ans5"><img src="p5.jpg"></div>
+      <div class="photo-card" draggable="true" id="ans6"><img src="p6.jpg"></div>
+    </div>
+    <div class="match-grid">
+      <div class="match-target" data-ans="ans1"><img src="q1.jpg" class="q-img"><div class="slot"></div></div>
+      <div class="match-target" data-ans="ans2"><img src="q2.jpg" class="q-img"><div class="slot"></div></div>
+      <div class="match-target" data-ans="ans3"><img src="q3.jpg" class="q-img"><div class="slot"></div></div>
+      <div class="match-target" data-ans="ans4"><img src="q4.jpg" class="q-img"><div class="slot"></div></div>
+      <div class="match-target" data-ans="ans5"><img src="q5.jpg" class="q-img"><div class="slot"></div></div>
+      <div class="match-target" data-ans="ans6"><img src="q6.jpg" class="q-img"><div class="slot"></div></div>
+    </div>
+    <button class="btn" onclick="validateDrag(4, 5)">Проверить всё</button>
+  </div>
+
+  <div class="card" id="step5">
+    <h3>Момент #1</h3>
+    <img src="memory1.jpg" class="memories-photo">
+    <p class="wish-text">Вопросики закончились, но я хочу ещё раз тебя поблагодарить за школьное время. Я с радостью (и со слезами) вспоминаю наши игры, развлечения и время проведенное с тобой</p>
+    <button class="btn" onclick="showCard(6)">Далее ➔</button>
+  </div>
+
+  <div class="card" id="step6">
+    <h3>Момент #2</h3>
+    <img src="memory2.jpg" class="memories-photo">
+    <p class="wish-text">Наши ночевки, прогулки, первые сигареты и одноразки, как мы слушали песни, как охуенно проводили время вместе (ну и конечно как гуляли вместе с Алисой и Даником)</p>
+    <button class="btn" onclick="showCard(7)">Далее ➔</button>
+  </div>
+  <div class="card" id="step7">
+    <h3>Момент #3</h3>
+    <img src="memory3.jpg" class="memories-photo">
+    <p class="wish-text">Я рада, что несмотря на расстояние мы сохраняем нашу дружбу, эта фотка у меня ассоциируется с тем, что у нас все еще в переди, и встречи, и путешествия, и множество совместных воспоминаний</p>
+    <button class="btn" onclick="showCard(8)">ФИНАЛ ➔</button>
+  </div>
+
+  <div class="card" id="step8">
+    <h1>Ты самая замечательная, добрая(не всегда), восхитительная, неповторимая и просто самая лучшая. Я очень хочу, чтобы у тебя в жизни всё сложилось так, как ты захочешь, а я всегда буду рядом, готовая выслушать, помочь, и ,конечно, порадоваться твоим успехом, а я знаю, что их будет много</h1>
+    <p>Ещё раз с днем рождения!!! </p>
+    <p>Люблю тебя! ❤️</p>
+  </div>
+</div>
+
+<script>
+  // --- СИМУЛЯЦИЯ ---
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  let sparkles = [], hearts = [];
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+
+  class Sparkle {
+    constructor() {
+      this.x = Math.random()*canvas.width; this.y = Math.random()*canvas.height;
+      this.life = Math.random()*100+50; this.color = 'hsl(${Math.random()*360}, 100%, 70%)';
+      this.speedX = (Math.random()-0.5)*2; this.speedY = (Math.random()-0.5)*2;
+    }
+    step() { this.x += this.speedX; this.y += this.speedY; this.life -= 1; }
+    draw() { ctx.fillStyle = this.color; ctx.globalAlpha = this.life/150; ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI*2); ctx.fill(); }
+  }
+  class Heart {
+    constructor() { this.x = Math.random()*canvas.width; this.y = canvas.height+10; this.life = 200; this.speedY = -(Math.random()*2+1); this.size = Math.random()*15+5; }
+    step() { this.y += this.speedY; this.life -= 1; }
+    draw() { ctx.fillStyle = '#ff758c'; ctx.globalAlpha = this.life/200; ctx.font = '${this.size}px Arial';
+      ctx.fillText('❤️', this.x, this.y); }
+  }
+
+  function loop() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (var i = sparkles.length - 1; i >= 0; i--) { sparkles[i].step(); sparkles[i].draw(); if (sparkles[i].life <= 0) sparkles.splice(i, 1); }
+    for (var i = hearts.length - 1; i >= 0; i--) { hearts[i].step(); hearts[i].draw(); if (hearts[i].life <= 0) hearts.splice(i, 1); }
+    if (Math.random() < 0.1) sparkles.push(new Sparkle());
+    if (Math.random() < 0.05) hearts.push(new Heart());
+    requestAnimationFrame(loop);
+  }
+  loop();
+  // --- ЛОГИКА ---
+  function initQuest() { document.getElementById('step0').style.display = 'none'; document.getElementById('main-ui').style.display = 'flex'; }
+
+  function shuffleZone(zoneId) {
+    const zone = document.getElementById('zone-' + zoneId);
+    const items = Array.from(zone.children);
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      zone.appendChild(items[j]);
+    }
+  }
+
+  function showCard(id) {
+
+
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+    const nextCard = document.getElementById('step' + id);
+    nextCard.classList.add('active');
+    if([2,3,4].includes(id)) shuffleZone(id); // Перемешиваем при входе на этап
+  }
+
+  let dragged = null;
+  document.addEventListener('dragstart', (e) => { dragged = e.target.closest('[draggable="true"]'); });
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => {
+    const slot = e.target.closest('.slot');
+    e.target.closest('.photo-grid');
+    if(slot) slot.appendChild(dragged);
+  });
+
+  function validateDrag(curr, next) {
+    const zone = document.getElementById('step' + curr);
+    const targets = zone.querySelectorAll('[data-ans]');
+    const sourceZone = document.getElementById('zone-' + curr);
+    let ok = true;
+
+    targets.forEach(t => {
+      const slot = t.querySelector('.slot');
+      if(!slot.firstElementChild || slot.firstElementChild.id !== t.dataset.ans) ok = false;
+    });
+
+    if(ok) {
+      showCard(next);
+    } else {
+      alert("Где-то ошибка! Начинаем этот этап заново 😂");
+      // СБРОС: возвращаем всё в кучу
+      targets.forEach(t => {
+        const slot = t.querySelector('.slot');
+        if(slot.firstElementChild) sourceZone.appendChild(slot.firstElementChild);
+      });
+      shuffleZone(curr); // Перемешиваем заново после сброса
+    }
+  }
+
+  function runAway() {
+    const btn = document.getElementById('no-btn');
+    btn.style.position = 'fixed';
+    btn.style.left = Math.random()*(window.innerWidth-100)+'px';
+    btn.style.top = Math.random()*(window.innerHeight-50)+'px';
+  }
+</script>
+</body>
+</html>
