@@ -163,7 +163,6 @@
 </div>
 
 <script>
-  // --- СИМУЛЯЦИЯ ---
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   let sparkles = [], hearts = [];
@@ -194,7 +193,6 @@
     requestAnimationFrame(loop);
   }
   loop();
-  // --- ЛОГИКА ---
   function initQuest() { document.getElementById('step0').style.display = 'none'; document.getElementById('main-ui').style.display = 'flex'; }
 
   function shuffleZone(zoneId) {
@@ -239,12 +237,11 @@
       showCard(next);
     } else {
       alert("Где-то ошибка! Начинаем этот этап заново 😂");
-      // СБРОС: возвращаем всё в кучу
       targets.forEach(t => {
         const slot = t.querySelector('.slot');
         if(slot.firstElementChild) sourceZone.appendChild(slot.firstElementChild);
       });
-      shuffleZone(curr); // Перемешиваем заново после сброса
+      shuffleZone(curr);
     }
   }
 
